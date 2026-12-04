@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Misión Examen U4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;900&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study, turned into a game: energetic but clear
+   IDEA a mission board: each topic is a level you clear, earning XP like a video game
+   PICTURE the budget staircase you climb step by step; the risk metro line; a live 5x5 matrix
+   COLOUR oxford blue band, white panels, magenta for what matters, sky for progress; night navy
+   TYPE Red Hat Display 900 for titles and big numbers + Red Hat Text
+   LAYOUT sticky blue header with XP bar and tabs; each tab a stack of full-width bands; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0b1f4b,#e9eefb);--soft:light-dark(#4a5a7d,#a9b6d6);--panel:light-dark(#f2f5fc,#0f1c3d);--line:light-dark(#d5ddef,#22345f);--navy:#0b1f4b;--mag:#e0115f;--sky:#4fb3e8;--ok:light-dark(#08845a,#3fd39a);--okbg:light-dark(#e3f6ee,#0d3326);--badbg:light-dark(#fde6ee,#3a0e20);--gold:#ffb400}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:150px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+h2{font-size:clamp(26px,3.4vw,38px);font-weight:900;text-wrap:balance}
+h3{font-size:20px;font-weight:700}
+p{margin:.4em 0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{color:var(--soft);max-width:68ch;margin:8px 0 22px}
+header{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;padding:14px max(5vw,16px) 0}
+.top{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}
+.brand h1{font-size:clamp(22px,3vw,30px);font-weight:900}
+.brand span{display:block;color:#a9c4ff;font-size:14px}
+.xp{display:flex;align-items:center;gap:12px;flex:1 1 280px;max-width:440px}
+.lvl{font-family:"Red Hat Display";font-weight:900;background:var(--mag);border-radius:12px;padding:6px 12px;white-space:nowrap}
+.bar{flex:1;height:14px;background:#1d3570;border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sky),#9fe0ff);border-radius:9px;transition:width .5s}
+.xpn{font-size:14px;color:#cfe0ff;white-space:nowrap;font-variant-numeric:tabular-nums}
+nav{max-width:1240px;margin:12px auto 0;display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;color:#cfe0ff;text-decoration:none;padding:10px 16px;border-radius:12px 12px 0 0;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px}
+nav a b{font-size:12px;background:#1d3570;border-radius:8px;padding:1px 7px;color:#fff}
+nav a.on{background:var(--bg);color:var(--ink)}
+nav a.on b{background:var(--mag)}
+.view{display:none}
+.view.on{display:block}
+.hero{background:var(--navy);color:#fff}
+.hero .lead{color:#c3d3f5}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,2.4vw,26px)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.btn{border:0;border-radius:12px;padding:11px 18px;min-height:44px;font-weight:700;background:var(--mag);color:#fff}
+.btn.ghost{background:transparent;border:2px solid currentColor;color:inherit}
+.btn.sky{background:var(--sky);color:#06203d}
+.btn:active{transform:translateY(1px)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tip{border-left:5px solid var(--mag);background:var(--badbg);padding:12px 16px;border-radius:0 12px 12px 0;margin-top:16px}
+.tip.ok{border-color:var(--ok);background:var(--okbg)}
+.num{font-family:"Red Hat Display";font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* escalera */
+.stairs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,1.2vw,14px);align-items:end;height:clamp(300px,42vw,420px);margin-top:10px}
+.step{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;cursor:pointer;border:0;background:none;padding:0;text-align:left}
+.step .rise{font-size:clamp(12px,1.4vw,14px);color:#ffd2e2;margin-bottom:6px;opacity:0;transition:opacity .4s;font-weight:700}
+.step .blk{border-radius:14px 14px 4px 4px;padding:clamp(8px,1.4vw,16px);color:#fff;transform-origin:bottom;transform:scaleY(.04);opacity:.35;transition:transform .6s cubic-bezier(.2,1.3,.4,1),opacity .4s;box-shadow:inset 0 3px 0 rgba(255,255,255,.25),inset 0 -10px 0 rgba(0,0,0,.18)}
+.step.up .blk{transform:scaleY(1);opacity:1}
+.step.up .rise{opacity:1}
+.blk small{display:block;font-size:clamp(12px,1.3vw,14px);opacity:.9;line-height:1.2}
+.blk .num{font-size:clamp(14px,2.2vw,26px);display:block;margin-top:4px}
+.hideNums .blk .num,.hideNums .rise .v{filter:blur(7px)}
+.s1 .blk{height:40%;background:#2a4ea3}.s2 .blk{height:58%;background:#3a6fd8}.s3 .blk{height:78%;background:#1f9ad6}.s4 .blk{height:100%;background:var(--mag)}
+.stepinfo{margin-top:16px;min-height:90px}
+/* reveal cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.card{border:2px solid var(--line);background:var(--bg);border-radius:16px;padding:16px;text-align:left;min-height:130px;transition:border-color .2s,transform .2s}
+.card:hover{border-color:var(--sky);transform:translateY(-2px)}
+.card h3{font-size:18px}
+.card .back{display:none;margin-top:8px}
+.card.open .back{display:block}
+.card.open{border-color:var(--mag)}
+.card .hint{color:var(--soft);font-size:14px;margin-top:6px}
+.card.open .hint{display:none}
+.ex{color:var(--soft);font-size:15px;margin-top:6px}
+/* order game */
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.chip{border:2px solid var(--line);background:var(--bg);border-radius:30px;padding:10px 16px;min-height:44px;font-weight:700}
+.chip.done{background:var(--ok);border-color:var(--ok);color:#fff}
+.chip.bad{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.seq{display:grid;gap:8px;counter-reset:s}
+.seq div{background:var(--bg);border:1px dashed var(--line);border-radius:12px;padding:10px 14px;min-height:46px}
+.seq div.f{border-style:solid;border-color:var(--ok)}
+/* calcs */
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.tab{border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 14px;min-height:44px;font-weight:700}
+.tab.on{background:var(--navy);border-color:var(--navy);color:#fff}
+label{display:block;font-weight:700;font-size:15px;margin:10px 0 4px}
+input[type=number]{width:100%;font:16px "Red Hat Text";padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.res{background:var(--navy);color:#fff;border-radius:18px;padding:22px}
+.res .big{font-family:"Red Hat Display";font-weight:900;font-size:clamp(34px,5vw,56px);line-height:1;margin:6px 0 12px;white-space:nowrap}
+.res .how{color:#c3d3f5;font-size:15px}
+.res .how b{color:#fff}
+.evm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+.evm div{background:#1d3570;border-radius:12px;padding:10px 12px}
+.evm .num{font-size:24px;display:block}
+.evm small{color:#c3d3f5}
+/* tables */
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:"Red Hat Display";font-size:15px}
+/* sorter */
+.sorter{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.stmt{font-family:"Red Hat Display";font-weight:700;font-size:clamp(20px,2.6vw,26px);background:var(--bg);border:2px solid var(--line);border-radius:16px;padding:20px;min-height:100px;display:flex;align-items:center}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two .btn{min-height:56px;font-size:17px}
+.score{font-size:15px;color:var(--soft)}
+/* metro */
+.metro{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:22px 0 10px}
+.metro:before{content:"";position:absolute;left:4%;right:4%;top:21px;height:8px;background:var(--mag);border-radius:4px}
+.st{position:relative;border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font-weight:700;font-size:14px;line-height:1.2}
+.st i{width:50px;height:50px;border-radius:50%;background:var(--bg);border:6px solid var(--mag);display:grid;place-items:center;font-style:normal;font-family:"Red Hat Display";font-weight:900;font-size:18px;transition:transform .2s}
+.st.on i{background:var(--mag);color:#fff;transform:scale(1.15)}
+.st.seen:not(.on) i{border-color:var(--sky)}
+.stbox{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+.stbox>div{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stbox h4{margin:0 0 4px;font-size:14px;color:var(--soft);font-weight:700}
+.cycle{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:700}
+.cycle span{background:#1d3a80;color:#fff;border-radius:30px;padding:6px 14px}
+.step:not(.up) .blk>*{visibility:hidden}
+.cycle em{font-style:normal;color:var(--mag)}
+/* matrix */
+.mx{display:grid;grid-template-columns:34px repeat(5,minmax(0,1fr));gap:5px}
+.mx .ax{display:grid;place-items:center;font-weight:700;color:var(--soft);font-size:14px}
+.cell{aspect-ratio:1/1;border:0;border-radius:10px;font-family:"Red Hat Display";font-weight:900;font-size:clamp(15px,2vw,22px);color:#fff;transition:transform .15s,outline .15s;position:relative}
+.cell:hover{transform:scale(1.06)}
+.cell.sel{outline:4px solid var(--ink);outline-offset:2px;transform:scale(1.08)}
+.cell.rg:after{content:"RG-03";position:absolute;bottom:3px;left:0;right:0;font-size:10px;font-family:"Red Hat Text";font-weight:700}
+.pA{background:#d10f55}.pB{background:#f08c1a}.pC{background:#2fa36b}
+.opp .pA{background:#1565d8}.opp .pB{background:#3d9be9}.opp .pC{background:#8cc8f2;color:#0b1f4b}
+/* strategies */
+.mirror{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:8px}
+.mirror .h{font-family:"Red Hat Display";font-weight:900;padding:6px 4px}
+.mirror .lg{background:var(--panel);border-radius:12px;padding:12px;font-size:15px;color:var(--soft)}
+.sb{border:0;border-radius:12px;padding:12px;min-height:56px;font-family:"Red Hat Display";font-weight:900;font-size:18px;color:#fff;text-align:left}
+.sb small{display:block;font-family:"Red Hat Text";font-weight:500;font-size:13px;opacity:.92}
+.th{background:#c80f52}.op{background:#1565d8}
+.sb.good{outline:4px solid var(--ok);outline-offset:2px}
+.sb.wrong{opacity:.35}
+.case{font-family:"Red Hat Display";font-weight:700;font-size:clamp(20px,2.6vw,27px);min-height:90px}
+/* flashcards */
+.fc{perspective:1200px;max-width:760px;margin:0 auto}
+.fcin{position:relative;min-height:280px;transition:transform .55s;transform-style:preserve-3d;cursor:pointer}
+.fc.flip .fcin{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;border-radius:22px;padding:clamp(20px,4vw,40px);display:flex;flex-direction:column;justify-content:center}
+.front{background:var(--navy);color:#fff}
+.backf{background:var(--mag);color:#fff;transform:rotateY(180deg)}
+.face .q{font-family:"Red Hat Display";font-weight:900;font-size:clamp(22px,3.2vw,34px);line-height:1.15}
+.face .a{font-size:clamp(17px,2vw,21px);line-height:1.45}
+.face small{position:absolute;top:16px;left:22px;opacity:.8;font-weight:700}
+.dots{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:18px auto;max-width:760px}
+.dots button{width:30px;height:30px;border-radius:8px;border:2px solid var(--line);background:var(--bg);font-size:12px;font-weight:700;padding:0}
+.dots .k{background:var(--ok);border-color:var(--ok);color:#fff}
+.dots .r{background:var(--gold);border-color:var(--gold);color:#0b1f4b}
+.dots .cur{outline:3px solid var(--mag);outline-offset:1px}
+/* quiz */
+.qz{max-width:820px;margin:0 auto}
+.qhead{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-weight:700;color:var(--soft)}
+.qbar{height:10px;background:var(--panel);border-radius:6px;overflow:hidden;margin:10px 0 20px}
+.qbar i{display:block;height:100%;background:var(--mag);transition:width .3s}
+.qq{font-family:"Red Hat Display";font-weight:900;font-size:clamp(22px,3vw,32px);line-height:1.15;margin-bottom:18px}
+.opts{display:grid;gap:10px}
+.opt{border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:14px 16px;text-align:left;min-height:56px;font-size:17px;display:flex;gap:12px;align-items:center}
+.opt b{flex:none;width:30px;height:30px;border-radius:8px;background:var(--panel);display:grid;place-items:center}
+.opt:hover:not(:disabled){border-color:var(--sky)}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}
+.opt.no{border-color:var(--mag);background:var(--badbg)}
+.opt:disabled{cursor:default}
+.combo{color:var(--mag)}
+.final{text-align:center;padding:30px 10px}
+.final .num{font-size:clamp(56px,10vw,96px);color:var(--mag);display:block}
+.bridge{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.bridge div{border-top:6px solid var(--sky);background:var(--panel);border-radius:0 0 14px 14px;padding:14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120px);background:var(--navy);color:#fff;border:2px solid var(--gold);padding:12px 20px;border-radius:14px;font-weight:700;z-index:50;transition:transform .35s;max-width:calc(100% - 32px)}
+.toast.show{transform:translate(-50%,0)}
+.home{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:22px}
+.mission{background:#132b66;border-radius:18px;padding:18px;color:#fff;text-decoration:none;display:flex;flex-direction:column;gap:6px;min-height:150px;border:2px solid transparent;transition:border-color .2s,transform .2s}
+.mission:hover{border-color:var(--sky);transform:translateY(-3px)}
+.mission .num{font-size:32px;color:var(--sky)}
+.mission span{color:#c3d3f5;font-size:15px}
+@media(max-width:900px){.grid4,.home,.bridge{grid-template-columns:repeat(2,minmax(0,1fr))}.stbox{grid-template-columns:1fr}}
+@media(max-width:760px){.grid2,.calc{grid-template-columns:minmax(0,1fr)}.metro{grid-template-columns:minmax(0,1fr);gap:0}.metro:before{left:21px;right:auto;top:20px;bottom:20px;width:8px;height:auto}.st{flex-direction:row;text-align:left;padding:5px 0}.st i{flex:none}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.mirror{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mirror .lg{grid-column:1/-1}.mirror .hl{display:none}.home,.bridge{grid-template-columns:minmax(0,1fr)}.xp{max-width:none}.brand span{display:none}header{padding-top:10px}nav{margin-top:8px;gap:0}nav{justify-content:space-between}nav a{padding:10px 6px;font-size:14px}.st span{font-size:16px}nav a b,nav a .n{display:none}html{scroll-padding-top:130px}.two{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="brand"><h1>Misión Examen U4</h1><span>Formulación de Proyectos · costos y riesgos</span></div>
+    <div class="xp"><span class="lvl" id="lvl">Nivel 1</span><div class="bar"><i id="xpb"></i></div><span class="xpn" id="xpn">0 XP</span></div>
+  </div>
+  <nav id="nav">
+    <a href="#inicio">Inicio</a>
+    <a href="#costos"><span class="n">1 ·</span>Costos</a>
+    <a href="#riesgos"><span class="n">2 ·</span>Riesgos</a>
+    <a href="#tarjetas">Tarjetas <b id="nk">0/25</b></a>
+    <a href="#examen">Examen <b id="nb">—</b></a>
+  </nav>
+</header>
+
+<main>
+<!-- INICIO -->
+<section class="view" id="v-inicio">
+  <div class="band hero"><div class="wrap">
+    <h2>Aprende jugando: cada respuesta correcta te da XP</h2>
+    <p class="lead">No tienes que leer toda la guía. Toca, calcula, clasifica y voltea tarjetas. Ve en orden: primero costos, luego riesgos, después las 25 tarjetas y al final el examen simulado.</p>
+    <div class="home">
+      <a class="mission" href="#costos"><span class="num">1</span><b>Costos y presupuesto</b><span>Sube la escalera, usa las calculadoras y separa reservas.</span></a>
+      <a class="mission" href="#riesgos"><span class="num">2</span><b>Gestión de riesgos</b><span>Recorre la línea de 7 procesos, la matriz y las 8 estrategias.</span></a>
+      <a class="mission" href="#tarjetas"><span class="num">25</span><b>Tarjetas</b><span>Las 25 preguntas de la guía. Marca las que ya sabes.</span></a>
+      <a class="mission" href="#examen"><span class="num">22</span><b>Examen simulado</b><span>Opción múltiple con combos. Meta: 90% o más.</span></a>
+    </div>
+  </div></div>
+  <div class="band"><div class="wrap">
+    <h2>La frase que lo une todo</h2>
+    <p class="lead">Los riesgos que <b>conoces</b> pagan la <b>contingencia</b> (dentro de la línea base, la usa el director). Lo que <b>no conoces</b> lo paga la <b>gerencial</b> (fuera de la línea base, la autoriza el patrocinador). Si entiendes esto, ya tienes la mitad del examen.</p>
+    <div class="bridge">
+      <div><h3>Riesgos identificados</h3><p>Procesos 2 a 4 (identificar, cualitativo, cuantitativo) justifican la contingencia.</p></div>
+      <div><h3>Riesgos desconocidos</h3><p>Justifican la reserva gerencial, que queda fuera de la línea base.</p></div>
+      <div><h3>Respuestas planeadas</h3><p>Su costo (ej. disco duro de respaldo) va en la estimación, no en la reserva, para no duplicar.</p></div>
+      <div><h3>Monitoreo</h3><p>Se controla la reserva: cuánto se usó y cuánto queda por riesgo.</p></div>
+    </div>
+  </div></div>
+</section>
+
+<!-- COSTOS -->
+<section class="view" id="v-costos">
+  <div class="band hero"><div class="wrap">
+    <h2>La escalera del presupuesto</h2>
+    <p class="lead">Toca «Subir un escalón» y di en voz alta qué se suma antes de verlo. Cuando la domines, oculta las cifras y repítela de memoria.</p>
+    <div class="stairs" id="stairs"></div>
+    <div class="stepinfo" id="stepinfo"></div>
+    <div class="row">
+      <button class="btn" id="up">Subir un escalón</button>
+      <button class="btn ghost" id="reset">Empezar de nuevo</button>
+      <button class="btn ghost" id="hide">Ocultar cifras</button>
+    </div>
+    <div class="tip" style="color:var(--ink)"><b>Trampa típica:</b> la contingencia <b>no</b> se suma otra vez al presupuesto total, porque ya está dentro de la línea base.</div>
+  </div></div>
+
+  <div class="band"><div class="wrap grid2">
+    <div>
+      <h2>Los 4 procesos de costos</h2>
+      <p class="lead">Tócalos en el orden correcto. Si te equivocas, tiembla.</p>
+      <div class="chips" id="pchips"></div>
+      <div class="seq" id="pseq"></div>
+    </div>
+    <div class="panel">
+      <h3>Qué pasa en cada uno (nuestro proyecto)</h3>
+      <table class="scroll"><tbody>
+        <tr><td><b>1. Planificar</b></td><td>Definir moneda, unidades, precisión, reglas. MXN 2027, tarifa por hora, 8 h/día.</td></tr>
+        <tr><td><b>2. Estimar</b></td><td>Cuánto cuesta cada recurso: las 82 estimaciones EST-001 a EST-082 (U4A3).</td></tr>
+        <tr><td><b>3. Determinar presupuesto</b></td><td>Sumar, agregar reservas y autorizar la línea base: $470,823 y total $494,365.</td></tr>
+        <tr><td><b>4. Controlar</b></td><td>Comparar lo gastado contra la línea base (V10). No se ejecutó: el proyecto no se ha realizado.</td></tr>
+      </tbody></table>
+    </div>
+  </div></div>
+
+  <div class="band" style="background:var(--panel)"><div class="wrap">
+    <h2>Conceptos clave: toca para revelar</h2>
+    <p class="lead">Lee el nombre, intenta definirlo tú, y luego toca la tarjeta para comprobar.</p>
+    <div class="cards" id="concepts"></div>
+  </div></div>
+
+  <div class="band"><div class="wrap">
+    <h2>Laboratorio de cálculos</h2>
+    <p class="lead">Cambia los números y mira cómo se arma la fórmula. Vienen precargados con los ejemplos de la guía.</p>
+    <div class="tabs" id="ctabs"></div>
+    <div class="calc"><div class="panel" id="cin"></div><div class="res" id="cout"></div></div>
+  </div></div>
+
+  <div class="band" style="background:var(--panel)"><div class="wrap">
+    <h2>¿Contingencia o gerencial?</h2>
+    <p class="lead">Clasifica cada frase. Es la pregunta favorita del profesor.</p>
+    <div class="grid2">
+      <div class="sorter">
+        <div class="stmt" id="sst"></div>
+        <div class="two"><button class="btn" data-a="C" id="sc">Contingencia</button><button class="btn sky" data-a="G" id="sg">Gerencial</button></div>
+        <div class="score" id="ssc"></div>
+        <div id="sfb"></div>
+      </div>
+      <div class="scroll"><table>
+        <thead><tr><th>Aspecto</th><th>Contingencia</th><th>Gerencial</th></tr></thead>
+        <tbody>
+          <tr><td>Finalidad</td><td>Riesgos identificados</td><td>Incertidumbre no identificada</td></tr>
+          <tr><td>¿En la línea base?</td><td>Sí</td><td>No</td></tr>
+          <tr><td>¿En el presupuesto total?</td><td>Sí</td><td>Sí</td></tr>
+          <tr><td>¿Quién decide?</td><td>Director, según el plan de respuesta</td><td>Patrocinador (CECyTE), con autorización formal</td></tr>
+          <tr><td>¿Cómo se controla?</td><td>Consumo y saldo por riesgo</td><td>Registro de autorización y cambio de versión</td></tr>
+          <tr><td>Nuestro monto</td><td class="num">$15,782</td><td class="num">$23,541 (5%)</td></tr>
+        </tbody></table></div>
+    </div>
+  </div></div>
+
+  <div class="band"><div class="wrap">
+    <h2>Arquitectura presupuestaria: 5 capas, 10 vistas</h2>
+    <p class="lead">Idea central del profesor: un presupuesto no es una cifra, es una <b>arquitectura</b> que permite rastrear cada peso hasta su origen.</p>
+    <div class="cards" id="layers"></div>
+    <div class="grid2" style="margin-top:22px">
+      <div class="panel">
+        <h3>4 principios rectores: «TTCA»</h3>
+        <p><b>T</b>razabilidad: cada importe se rastrea hasta paquete, recurso, cantidad, tarifa y fuente.</p>
+        <p><b>T</b>ransparencia: distinguir costos, supuestos, riesgos y reservas.</p>
+        <p><b>C</b>ontrol: comparar ejecución con línea base y conservar versiones.</p>
+        <p><b>A</b>utorización: quién aprueba qué y con qué límites.</p>
+        <p class="ex">Truco: «<b>T</b>odo <b>T</b>iene <b>C</b>uenta <b>A</b>probada».</p>
+      </div>
+      <div class="panel">
+        <h3>Controles de integridad (hoja 8)</h3>
+        <p>IDs sin duplicados · referencias que existen · captura única (cambiar una tarifa actualiza todo) · fórmulas automáticas · conciliación (detalle = consolidado; costo + contingencia = línea base; línea base + gerencial = total) · validación (probabilidades entre 0 y 100%) · gobernanza (V0.1 propuesta, V1.0 aprobada, V1.1 cambio).</p>
+        <p class="ex"><b>Cuenta de control:</b> punto de la EDT donde se integran alcance, costo y cronograma. Cada paquete: mano de obra + materiales + su contingencia.</p>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- RIESGOS -->
+<section class="view" id="v-riesgos">
+  <div class="band hero"><div class="wrap">
+    <h2>La línea de los 7 procesos de riesgo</h2>
+    <p class="lead">Recorre cada estación. En las diapositivas el ciclo es más corto; abajo lo tienes también.</p>
+    <div class="cycle"><span>Planificar</span><em>→</em><span>Identificar</span><em>→</em><span>Analizar</span><em>→</em><span>Cuantificar</span><em>→</em><span>Responder</span><em>·</em><span style="background:var(--mag)">Monitorear y controlar al centro</span></div>
+    <div class="metro" id="metro"></div>
+    <div class="stbox" id="stbox" style="color:var(--ink)"></div>
+  </div></div>
+
+  <div class="band"><div class="wrap grid2">
+    <div>
+      <h2>¿Qué es un riesgo?</h2>
+      <p class="lead" style="color:var(--ink)"><b>Evento o condición incierta</b> que, si ocurre, tiene un efecto <b>positivo o negativo</b> sobre al menos un objetivo del proyecto (PMBOK).</p>
+      <p>Tiene <b>una o más causas</b> y, si ocurre, <b>uno o más impactos</b>. Amenaza = riesgo negativo; oportunidad = riesgo positivo. Ambos son riesgos.</p>
+      <p>Objetivo: maximizar probabilidad y consecuencias de lo positivo, minimizar las de lo negativo. Una causa de fracaso: la <b>inadecuada gestión de los riesgos</b>.</p>
+      <p>El riesgo depende de: grado de innovación, complejidad, viabilidad de plazos y cuánto cambiará el negocio.</p>
+    </div>
+    <div class="sorter">
+      <h3>Juego rápido: ¿problema o riesgo?</h3>
+      <div class="stmt" id="pst"></div>
+      <div class="two"><button class="btn" data-a="P" id="pp">Problema (ya pasó)</button><button class="btn sky" data-a="R" id="pr">Riesgo (puede pasar)</button></div>
+      <div id="pfb"></div>
+    </div>
+  </div></div>
+
+  <div class="band" style="background:var(--panel)"><div class="wrap grid2">
+    <div>
+      <h2>Matriz probabilidad × impacto</h2>
+      <p class="lead">Plantilla del profesor: probabilidad 1 a 5 × impacto 1 a 5, puntuación de 1 a 25, con un lado de amenazas y otro de oportunidades. Toca una casilla.</p>
+      <div class="tabs"><button class="tab on" id="mT">Amenazas</button><button class="tab" id="mO">Oportunidades</button></div>
+      <div class="mx" id="mx"></div>
+      <p class="ex">Colores con cortes de referencia: A ≥ 15, B 6–14, C ≤ 5. Revisa los cortes exactos de tu plantilla.</p>
+    </div>
+    <div>
+      <div class="res" id="mres"></div>
+      <div class="panel" style="margin-top:16px">
+        <h3>Columnas de la «Matriz de Riesgos Estudiantes»</h3>
+        <p>ID · factor (humano, gestión…) · tipo (interno/externo) · riesgo · descripción · consecuencias · probabilidad · impacto · prioridad (A, B, C) · análisis de controles (no existe / existe y no es efectivo / existe y no documentado / documentado y efectivo) · estrategia · acciones · responsable · cronograma · indicadores.</p>
+      </div>
+    </div>
+  </div></div>
+
+  <div class="band"><div class="wrap">
+    <h2>Las 8 estrategias son 4 pares espejo</h2>
+    <p class="lead">Misma lógica, distinto nombre según sea amenaza (rojo) u oportunidad (azul). Toca cada botón para ver su explicación.</p>
+    <div class="mirror" id="mirror"></div>
+    <div class="tip ok" id="sinfo" style="color:var(--ink)">Toca una estrategia.</div>
+  </div></div>
+
+  <div class="band hero"><div class="wrap">
+    <h2>Reto: ¿qué estrategia es?</h2>
+    <p class="lead">Casos de nuestro proyecto, de la guía y de Londres 2012. Elige la estrategia correcta.</p>
+    <div class="panel" style="background:#0f2759;border-color:#1d3570">
+      <div class="score" style="color:#c3d3f5" id="gsc"></div>
+      <div class="case" id="gcase"></div>
+      <div class="mirror" id="gbtns" style="margin-top:14px"></div>
+      <div id="gfb" style="color:var(--ink)"></div>
+    </div>
+  </div></div>
+
+  <div class="band"><div class="wrap grid2">
+    <div class="panel">
+      <h3>Caso Londres 2012 (U4A4)</h3>
+      <p><b>Sobrecosto:</b> aceptar con contingencia de <span class="num">£2,747 m</span> y contratos de costo meta (transferir y compartir).</p>
+      <p><b>Guardias de G4S:</b> transferir por contrato, que falló; lo salvó un plan de contingencia con <span class="num">4,700</span> militares (aceptación activa).</p>
+      <p><b>Villa Olímpica:</b> explotar y compartir: <span class="num">2,818</span> viviendas.</p>
+      <div class="tip"><b>Lección:</b> transferir cambia quién paga, no hace que el riesgo desaparezca.</div>
+    </div>
+    <div class="panel">
+      <h3>Ejemplo de registro: RG-03</h3>
+      <p>Errores de conexión con la base de datos (EF Core). Probabilidad 3 × impacto 4 = <b>12</b>. Interno, factor técnico.</p>
+      <p>Estrategia: <b>mitigar</b> con pruebas tempranas y <b>aceptar activamente</b> el residual con reserva de <span class="num">$6,028</span>. Responsable: Andrea. Indicador: errores de conexión abiertos por semana.</p>
+      <p class="ex">Ejemplo para practicar, no dato oficial del proyecto.</p>
+    </div>
+  </div></div>
+</section>
+
+<!-- TARJETAS -->
+<section class="view" id="v-tarjetas">
+  <div class="band"><div class="wrap">
+    <h2>Las 25 preguntas de la guía</h2>
+    <p class="lead">Lee la pregunta, respóndela en voz alta, toca para voltear. Sé honesto: «La sabía» da XP; «Repasar» la deja en amarillo para volver.</p>
+    <div class="fc" id="fc"><div class="fcin" id="fcin"><div class="face front"><small id="fn"></small><div class="q" id="fq"></div><p style="opacity:.75;margin-top:18px">Toca para ver la respuesta</p></div><div class="face backf"><small>Respuesta</small><div class="a" id="fa"></div></div></div></div>
+    <div class="row" style="justify-content:center;margin-top:18px">
+      <button class="btn ghost" id="fprev">Anterior</button>
+      <button class="btn sky" id="fr">Repasar</button>
+      <button class="btn" id="fk" style="background:var(--ok)">La sabía</button>
+      <button class="btn ghost" id="fnext">Siguiente</button>
+      <button class="btn ghost" id="fpend">Ir a pendientes</button>
+    </div>
+    <div class="dots" id="dots"></div>
+  </div></div>
+</section>
+
+<!-- EXAMEN -->
+<section class="view" id="v-examen">
+  <div class="band"><div class="wrap qz" id="qz"></div></div>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const fmt=n=>'$'+n.toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmt0=n=>'$'+Math.round(n).toLocaleString('es-MX');
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let st={xp:0,known:{},review:{},best:null};
+try{st=Object.assign(st,JSON.parse(localStorage.getItem('u4study')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('u4study',JSON.stringify(st))}catch(e){}};
+const LV=150;
+let tt;
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),1800)};
+const paintXP=()=>{const l=Math.floor(st.xp/LV)+1;$('#lvl').textContent='Nivel '+l;$('#xpb').style.width=(st.xp%LV)/LV*100+'%';$('#xpn').textContent=st.xp+' XP';$('#nk').textContent=Object.keys(st.known).length+'/25';$('#nb').textContent=st.best==null?'—':st.best+'%'};
+const gain=(n,msg)=>{const before=Math.floor(st.xp/LV);st.xp+=n;save();paintXP();if(Math.floor(st.xp/LV)>before)toast('Subiste a nivel '+(Math.floor(st.xp/LV)+1)+'. Sigue así.');else if(msg)toast(msg)};
+
+/* routing */
+const views=['inicio','costos','riesgos','tarjetas','examen'];
+const route=()=>{const h=location.hash.slice(1);const v=views.includes(h)?h:'inicio';views.forEach(x=>$('#v-'+x).classList.toggle('on',x===v));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));window.scrollTo(0,0)};
+window.addEventListener('hashchange',route);
+
+/* escalera */
+const steps=[
+ {n:'Costo estimado',v:455041,r:'Directos + indirectos',rv:'$438,048 + $16,993',t:'<b>Costo estimado = directos + indirectos.</b> Directos: horas de Andrea en 4.1, disco duro de respaldo. Indirectos: Internet al 60%, luz, espacio de trabajo, repartidos por días.'},
+ {n:'Línea base',v:470823,r:'+ contingencia',rv:'+ $15,782',t:'<b>Línea base = costo estimado + reserva de contingencia.</b> La contingencia ($15,782) cubre los 4 riesgos identificados del acta y la usa el director del proyecto.'},
+ {n:'Presupuesto total',v:494365,r:'+ gerencial',rv:'+ $23,541',t:'<b>Presupuesto total = línea base + reserva gerencial.</b> 5% × $470,823 = $23,541. Cubre lo desconocido, está fuera de la línea base y la autoriza el patrocinador (CECyTE).'}
+];
+const stairs=[{n:'Directos',v:438048,r:'Punto de partida',rv:'',t:'<b>Costos directos:</b> se ligan al trabajo de un paquete. Suman $438,048.'}].concat(steps);
+let lvl=0,hid=false;
+const drawStairs=()=>{$('#stairs').innerHTML=stairs.map((s,i)=>`<button class="step s${i+1} ${i<=lvl?'up':''}" data-i="${i}" aria-label="${s.n}"><span class="rise">${s.r} <span class="v">${s.rv}</span></span><span class="blk"><small>${s.n}</small><span class="num">${fmt0(s.v)}</span></span></button>`).join('');$('#stepinfo').innerHTML=`<p style="font-size:18px">${stairs[lvl].t}</p>`;$('#up').disabled=lvl>=3;$('#up').style.opacity=lvl>=3?.5:1};
+$('#stairs').addEventListener('click',e=>{const b=e.target.closest('.step');if(!b)return;const i=+b.dataset.i;if(i<=lvl){$('#stepinfo').innerHTML=`<p style="font-size:18px">${stairs[i].t}</p>`}});
+$('#up').onclick=()=>{if(lvl<3){lvl++;drawStairs();if(lvl===3)gain(15,'Escalera completa: +15 XP')}};
+$('#reset').onclick=()=>{lvl=0;drawStairs()};
+$('#hide').onclick=()=>{hid=!hid;$('#stairs').classList.toggle('hideNums',hid);$('#hide').textContent=hid?'Mostrar cifras':'Ocultar cifras'};
+
+/* procesos orden */
+const procs=['Planificar la gestión de costos','Estimar los costos','Determinar el presupuesto','Controlar los costos'];
+let pnext=0;
+const drawProcs=()=>{$('#pchips').innerHTML=shuffle(procs.map((p,i)=>({p,i}))).map(o=>`<button class="chip" data-i="${o.i}">${o.p}</button>`).join('');$('#pseq').innerHTML=procs.map((p,i)=>`<div id="ps${i}">${i+1}.</div>`).join('');pnext=0};
+$('#pchips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b||b.classList.contains('done'))return;if(+b.dataset.i===pnext){b.classList.add('done');const d=$('#ps'+pnext);d.textContent=(pnext+1)+'. '+procs[pnext];d.classList.add('f');pnext++;if(pnext===4){gain(20,'Orden perfecto: +20 XP');setTimeout(drawProcs,2200)}}else{b.classList.remove('bad');void b.offsetWidth;b.classList.add('bad')}});
+
+/* conceptos */
+const concepts=[
+ ['Costo directo','Se liga al trabajo de un paquete o del proyecto.','Horas de Andrea en 4.1; disco duro de respaldo.'],
+ ['Costo indirecto','Gasto compartido; solo se carga la parte que usa el proyecto, con un criterio de reparto.','Internet al 60%, luz, espacio de trabajo: $16,993.'],
+ ['Costo estimado','Directos + indirectos.','$438,048 + $16,993 = $455,041.'],
+ ['Reserva de contingencia','Para riesgos identificados (conocidos). Dentro de la línea base. La usa el director.','$15,782 para los 4 riesgos del acta.'],
+ ['Línea base de costos','Presupuesto aprobado y distribuido en el tiempo contra el que se mide el avance. Incluye la contingencia.','$470,823.'],
+ ['Reserva gerencial','Para lo no identificado dentro del alcance. Fuera de la línea base. La autoriza el patrocinador.','5% = $23,541; la autoriza CECyTE.'],
+ ['Presupuesto total','Línea base + reserva gerencial.','$494,365.'],
+ ['Cuenta de control','Punto de la EDT donde se integran alcance, costo y cronograma para controlar.','Cada paquete: mano de obra + materiales + su contingencia.']
+];
+const seenC=new Set();
+$('#concepts').innerHTML=concepts.map((c,i)=>`<button class="card" data-i="${i}"><h3>${c[0]}</h3><div class="hint">¿Qué es? Piénsalo y toca.</div><div class="back"><p>${c[1]}</p><p class="ex">Nuestro: ${c[2]}</p></div></button>`).join('');
+$('#concepts').addEventListener('click',e=>{const b=e.target.closest('.card');if(!b)return;b.classList.toggle('open');const i=b.dataset.i;if(!seenC.has(i)){seenC.add(i);gain(2);if(seenC.size===concepts.length)toast('Todos los conceptos revisados')}});
+
+/* capas */
+const layers=[['01 Estructuración','V01 Ficha del proyecto · V02 EDT','Contexto, responsables, versión; el alcance que se va a costear.'],['02 Estimación','V03 Recursos · V04 Detalle · V05 Consolidación','Catálogo único de tarifas; cantidad × tarifa; directos e indirectos.'],['03 Riesgos y reservas','V06 Contingencia · V07 Gerencial','VME por riesgo; reserva para lo desconocido.'],['04 Integración y gobernanza','V08 Presupuesto · V09 Tablero','Escalera, versiones propuesto/aprobado, resumen ejecutivo.'],['05 Seguimiento','V10 Planeado contra ejecutado','Opcional: comparar contra lo gastado sin sobrescribir la línea base.']];
+$('#layers').innerHTML=layers.map((l,i)=>`<button class="card" data-i="${i}"><h3>${l[0]}</h3><div class="hint">¿Qué vistas tiene?</div><div class="back"><p><b>${l[1]}</b></p><p class="ex">${l[2]}</p></div></button>`).join('');
+$('#layers').addEventListener('click',e=>{const b=e.target.closest('.card');if(b)b.classList.toggle('open')});
+
+/* calculadoras */
+const calcs={
+ tarifa:{n:'Tarifa por hora',f:[['s','Salario mensual ($)',28000],['k','Factor de prestaciones',1.35],['h','Horas por mes',172]],run:v=>{const r=v.s*v.k/v.h;return{big:fmt(r)+'/h',how:`<b>Salario × factor ÷ horas</b><br>${v.s.toLocaleString('es-MX')} × ${v.k} ÷ ${v.h} = <b>${fmt(r)}</b><br><br>El 1.35 = IMSS, INFONAVIT, aguinaldo, prima vacacional e impuesto sobre nómina. Karen: $219.77/h. Victor (22,000): $172.67/h.`}}},
+ renglon:{n:'Costo de un renglón',f:[['d','Duración del paquete (días)',5],['p','% de asignación',100],['t','Tarifa por hora ($)',219.77]],run:v=>{const h=v.d*8*v.p/100;const r=h*v.t;return{big:fmt(r),how:`<b>Horas = días × 8 h × % asignación</b><br>${v.d} × 8 × ${v.p}% = ${h} h<br><b>Costo = horas × tarifa</b><br>${h} × ${fmt(v.t)} = <b>${fmt(r)}</b><br><br>Paquete 1.1: Karen 40 h = $8,790.70. El paquete completo cuesta $25,410.`}}},
+ ind:{n:'Reparto de indirectos',f:[['i','Indirectos totales ($)',16993],['d','Días del paquete',10],['t','Días totales del proyecto',86]],run:v=>{const r=v.i*v.d/v.t;return{big:fmt(r),how:`<b>Indirectos × (días del paquete ÷ días totales)</b><br>${v.i.toLocaleString('es-MX')} × ${v.d}/${v.t} = <b>${fmt(r)}</b><br><br>Ejemplo de la guía: paquete 4.1 de 10 días = $1,975.92.`}}},
+ vme:{n:'VME (contingencia)',f:[['p','Probabilidad (%)',50],['i','Impacto ($)',12055.81]],run:v=>{const r=v.p/100*v.i;return{big:fmt(r),how:`<b>VME = probabilidad × impacto</b><br>${v.p}% × ${fmt(v.i)} = <b>${fmt(r)}</b><br><br>RG-03: impacto = 4 días × 8 h × ($204.07 + $172.67) = $12,055.81 → VME $6,027.91. RG-04: 30% × $9,544 = $2,863.20. Los 4 riesgos suman $15,782.`}}},
+ ger:{n:'Gerencial y total',f:[['b','Línea base ($)',470823],['p','Reserva gerencial (%)',5]],run:v=>{const g=v.b*v.p/100;return{big:fmt0(v.b+g),how:`<b>Gerencial = % × línea base</b><br>${v.p}% × ${fmt0(v.b)} = ${fmt0(g)}<br><b>Total = línea base + gerencial</b><br>${fmt0(v.b)} + ${fmt0(g)} = <b>${fmt0(v.b+g)}</b><br><br>Se eligió 5% (mínimo del rango 5–10%) porque el alcance está acotado, pero no 0% porque Andrea ejecuta 11 de 15 paquetes. Con 10%: $517,905.`}}},
+ evm:{n:'Valor ganado',f:[['ev','EV, valor ganado',80],['ac','AC, costo real',100],['pv','PV, valor planeado',90]],run:v=>{const cv=v.ev-v.ac,sv=v.ev-v.pv,cpi=v.ev/v.ac,spi=v.ev/v.pv;const k=(x,lbl,good,bad)=>`<div><small>${lbl}</small><span class="num">${x}</span><small>${good}</small></div>`;return{big:'',raw:`<div class="evm">${k(cv,'CV = EV − AC',cv<0?'Sobrecosto':'Dentro o bajo costo')}${k(sv,'SV = EV − PV',sv<0?'Atraso':'A tiempo o adelantado')}${k(cpi.toFixed(2),'CPI = EV ÷ AC',cpi<1?'Gasto más de lo que avanzo':'Eficiente en costo')}${k(spi.toFixed(2),'SPI = EV ÷ PV',spi<1?'Avanzo más lento':'Al ritmo o más rápido')}</div>`,how:'<br>PV = planeado; EV = lo realmente hecho, valorado al presupuesto; AC = costo real. <b>Negativo o menor que 1 = malo.</b> Variación de gasto = planeado − real (positivo no siempre es bueno: puede ser retraso). Saldo = presupuesto aprobado − costo real.'}}}
+};
+let ccur='tarifa';
+const drawCalcTabs=()=>{$('#ctabs').innerHTML=Object.entries(calcs).map(([k,c])=>`<button class="tab ${k===ccur?'on':''}" data-k="${k}">${c.n}</button>`).join('')};
+const drawCalc=()=>{const c=calcs[ccur];$('#cin').innerHTML=`<h3>${c.n}</h3>`+c.f.map(f=>`<label for="c_${f[0]}">${f[1]}</label><input type="number" step="any" id="c_${f[0]}" value="${f[2]}">`).join('');runCalc()};
+const runCalc=()=>{const c=calcs[ccur];const v={};c.f.forEach(f=>{v[f[0]]=parseFloat($('#c_'+f[0]).value)||0});const r=c.run(v);$('#cout').innerHTML=`<div style="color:#c3d3f5;font-weight:700">Resultado</div>${r.big?`<div class="big">${r.big}</div>`:''}${r.raw||''}<div class="how">${r.how}</div>`};
+$('#ctabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;ccur=b.dataset.k;drawCalcTabs();drawCalc();gain(1)});
+$('#cin').addEventListener('input',runCalc);
+
+/* sorter contingencia / gerencial */
+const sorts=shuffle([['Cubre riesgos identificados (conocidos)','C'],['Cubre lo que no se ha identificado','G'],['Está dentro de la línea base','C'],['Queda fuera de la línea base','G'],['La autoriza el patrocinador','G'],['La usa el director del proyecto según el plan de respuesta','C'],['En nuestro proyecto vale $15,782','C'],['En nuestro proyecto es 5% = $23,541','G'],['Se controla por consumo y saldo por riesgo','C'],['Se controla con registro de autorización y cambio de versión','G'],['Se calcula sumando el VME de cada riesgo','C'],['Se calcula como un porcentaje de la línea base','G']]);
+let si=0,sok=0;
+const drawSort=()=>{if(si>=sorts.length){$('#sst').textContent=`Terminaste: ${sok} de ${sorts.length}.`;$('#ssc').innerHTML='<button class="btn ghost" id="sre">Jugar otra vez</button>';$('#sre').onclick=()=>{si=0;sok=0;sorts.sort(()=>Math.random()-.5);$('#sfb').innerHTML='';drawSort()};return}$('#sst').textContent=sorts[si][0];$('#ssc').textContent=`Frase ${si+1} de ${sorts.length} · aciertos ${sok}`};
+const answerSort=a=>{if(si>=sorts.length)return;const ok=sorts[si][1]===a;if(ok){sok++;gain(5)}$('#sfb').innerHTML=`<div class="tip ${ok?'ok':''}">${ok?'Correcto':'Era '+(sorts[si][1]==='C'?'contingencia':'gerencial')}: «${sorts[si][0]}».</div>`;si++;drawSort()};
+$('#sc').onclick=()=>answerSort('C');$('#sg').onclick=()=>answerSort('G');
+
+/* metro */
+const pm=[
+ ['Planificar','Crear el plan de riesgos adaptando las políticas de la organización.','Considerar contrato, experiencia del equipo, criticidad, interesados y tecnología. Salida: plan de gestión de riesgos.','Escala de probabilidad e impacto; método VME; quién autoriza reservas (U3A2).'],
+ ['Identificar','Encontrar y documentar riesgos, lo más temprano posible.','Entrevistas, checklists y cuestionarios, plantillas anteriores, Ishikawa, FODA, juicio de expertos. Salida: registro de riesgos.','Los 4 riesgos del acta (U2A1): requerimientos, fallas de equipo, errores de programación, retrasos de revisión.'],
+ ['Cualitativo','Evaluar probabilidad e impacto de forma subjetiva y priorizar.','Matriz probabilidad × impacto; lista corta de los más críticos; decisión go / no go.','Severidad Alta/Media/Baja por probabilidad en el U4A3.'],
+ ['Cuantitativo','Medir numéricamente el efecto de los riesgos prioritarios.','VME, árbol de decisión, simulación. Salida: reservas justificadas.','VME de cada riesgo → contingencia de $15,782.'],
+ ['Planificar respuesta','Elegir estrategia, acciones, responsable y reserva.','8 estrategias: evitar, transferir, mitigar, aceptar / explotar, compartir, mejorar, aceptar.','U4A4 y columnas estrategia, responsable y condición de activación del U4A3.'],
+ ['Implementar respuesta','Ejecutar las acciones acordadas cuando corresponde.','Planes de acción, cronograma.','Respaldos diarios, pruebas tempranas de EF Core.'],
+ ['Monitorear','Vigilar riesgos, disparadores, reservas y nuevos riesgos.','Revisiones, auditorías, análisis de reservas (utilizada y saldo), lecciones aprendidas.','Columnas reserva utilizada y saldo en la hoja de contingencia.']
+];
+let mcur=0;const mseen=new Set([0]);
+const drawMetro=()=>{$('#metro').innerHTML=pm.map((p,i)=>`<button class="st ${i===mcur?'on':''} ${mseen.has(i)?'seen':''}" data-i="${i}"><i>${i+1}</i><span>${p[0]}</span></button>`).join('');const p=pm[mcur];$('#stbox').innerHTML=`<div><h4>Qué se hace</h4>${p[1]}</div><div><h4>Herramientas / salidas</h4>${p[2]}</div><div><h4>En nuestros trabajos</h4>${p[3]}</div>`};
+$('#metro').addEventListener('click',e=>{const b=e.target.closest('.st');if(!b)return;mcur=+b.dataset.i;if(!mseen.has(mcur)){mseen.add(mcur);gain(3);if(mseen.size===7)toast('Recorriste toda la línea')}drawMetro()});
+
+/* problema o riesgo */
+const prs=shuffle([['El servidor se cayó ayer y no hay sistema','P'],['Podría haber retrasos en la revisión del asesor','R'],['Si cambian los requerimientos, habrá retrabajo','R'],['Ya se descompuso la laptop de Andrea','P'],['Es posible que la conexión con EF Core falle','R'],['El patrocinador rechazó el presupuesto esta mañana','P'],['Más planteles podrían adoptar el módulo','R']]);
+let pi=0;
+const drawPr=()=>{$('#pst').textContent=pi<prs.length?prs[pi][0]:'Listo. Recuerda: el problema existe hoy; el riesgo es una hipótesis sobre un problema futuro.'};
+const ansPr=a=>{if(pi>=prs.length)return;const ok=prs[pi][1]===a;if(ok)gain(3);$('#pfb').innerHTML=`<div class="tip ${ok?'ok':''}">${ok?'Correcto.':'No.'} ${prs[pi][1]==='P'?'Ya ocurrió: es un problema.':'Todavía no ocurre: es un riesgo.'}</div>`;pi++;drawPr()};
+$('#pp').onclick=()=>ansPr('P');$('#pr').onclick=()=>ansPr('R');
+
+/* matriz */
+let mopp=false,msel=[3,4];
+const pri=s=>s>=15?'A':s>=6?'B':'C';
+const plab={A:'alta',B:'media',C:'baja'};
+const drawMx=()=>{let h='';for(let p=5;p>=1;p--){h+=`<div class="ax">${p}</div>`;for(let i=1;i<=5;i++){const s=p*i;h+=`<button class="cell p${pri(s)} ${msel[0]===p&&msel[1]===i?'sel':''} ${p===3&&i===4&&!mopp?'rg':''}" data-p="${p}" data-i="${i}" aria-label="Probabilidad ${p}, impacto ${i}">${s}</button>`}}h+='<div></div>'+[1,2,3,4,5].map(i=>`<div class="ax">${i}</div>`).join('');$('#mx').innerHTML=h;$('#mx').classList.toggle('opp',mopp);const s=msel[0]*msel[1],P=pri(s);$('#mres').innerHTML=`<div style="color:#c3d3f5;font-weight:700">${mopp?'Oportunidad':'Amenaza'} · filas = probabilidad, columnas = impacto</div><div class="big">${msel[0]} × ${msel[1]} = ${s}</div><div class="how">Prioridad <b>${P} (${plab[P]})</b>. ${P==='A'?(mopp?'Vale la pena explotarla o compartirla.':'Atiéndela ya: evitar o mitigar, con reserva si se acepta.'):P==='B'?(mopp?'Busca mejorarla.':'Mitigar o transferir y vigilar.'):(mopp?'Acéptala: si llega, se aprovecha.':'Aceptar y registrar (pasiva) suele bastar.')}<br><br>Pregunta del examen: probabilidad 4 × impacto 5 = <b>20, prioridad A</b>.</div>`};
+$('#mx').addEventListener('click',e=>{const b=e.target.closest('.cell');if(!b)return;msel=[+b.dataset.p,+b.dataset.i];drawMx();gain(1)});
+$('#mT').onclick=()=>{mopp=false;$('#mT').classList.add('on');$('#mO').classList.remove('on');drawMx()};
+$('#mO').onclick=()=>{mopp=true;$('#mO').classList.add('on');$('#mT').classList.remove('on');drawMx()};
+
+/* estrategias */
+const pairs=[
+ ['Actúan sobre la causa (cambian plan o alcance)','Evitar','Explotar','P → 0%','P → 100%'],
+ ['Involucran a un tercero','Transferir','Compartir','Cambia quién paga','Se reparte el beneficio'],
+ ['Modifican probabilidad o impacto','Mitigar','Mejorar','Reduce P o I','Aumenta P o I'],
+ ['No modifican el riesgo','Aceptar','Aceptar','Se asume','Se asume']
+];
+const sexp={
+ Evitar:'<b>Evitar (amenaza):</b> cambiar el plan o el alcance para que el riesgo no exista, P → 0%. Ej.: dejar fuera la integración con Control Escolar; cambiar tecnología beta por una estable.',
+ Explotar:'<b>Explotar (oportunidad):</b> hacer que ocurra con certeza, P → 100%. Ej.: asignar a los más talentosos. Diferencia con mejorar: explotar asegura, mejorar solo aumenta.',
+ Transferir:'<b>Transferir (amenaza):</b> pasa la responsabilidad y el impacto financiero a un tercero (seguro, fianza, penalidad en contrato). <b>No elimina el riesgo</b>, por eso se sigue vigilando. Más eficaz con riesgos financieros.',
+ Compartir:'<b>Compartir (oportunidad):</b> asignarla a quien mejor la captura: alianzas, empresas conjuntas, contratos con reparto de ahorros.',
+ Mitigar:'<b>Mitigar (amenaza):</b> reducir probabilidad o impacto hasta un umbral aceptable. Ej.: respaldos diarios, pruebas tempranas, cinturón de seguridad.',
+ Mejorar:'<b>Mejorar (oportunidad):</b> aumentar probabilidad o tamaño. Ej.: demostrar el módulo a directivos para que más planteles lo adopten.',
+ AceptarT:'<b>Aceptar amenaza:</b> activa (reserva o plan de contingencia, ej. $6,028 para RG-03) o pasiva (solo se registra).',
+ AceptarO:'<b>Aceptar oportunidad:</b> no se invierte en provocarla; si llega, se aprovecha. No necesita reserva.'
+};
+const sbtn=(name,kind,small,key)=>`<button class="sb ${kind}" data-k="${key}">${name}<small>${small}</small></button>`;
+const mirrorHTML=(withSmall)=>'<div class="h hl">Lógica del par</div><div class="h" style="color:#c80f52">Amenaza</div><div class="h" style="color:#3d8fe6">Oportunidad</div>'+pairs.map(p=>`<div class="lg">${p[0]}</div>${sbtn(p[1],'th',withSmall?p[3]:'',p[1]==='Aceptar'?'AceptarT':p[1])}${sbtn(p[2],'op',withSmall?p[4]:'',p[2]==='Aceptar'?'AceptarO':p[2])}`).join('');
+$('#mirror').innerHTML=mirrorHTML(true);
+$('#mirror').addEventListener('click',e=>{const b=e.target.closest('.sb');if(b)$('#sinfo').innerHTML=sexp[b.dataset.k]});
+
+const cases=shuffle([
+ ['Se contrata un seguro contra robo del equipo de cómputo.','Transferir','Transferir: cambia quién paga el impacto. El robo puede ocurrir igual.'],
+ ['Se cambia una tecnología beta por una estable para que el riesgo no exista.','Evitar','Evitar: se cambia el plan y el riesgo desaparece.'],
+ ['Se asigna al mejor programador para asegurar terminar antes.','Explotar','Explotar: se busca que la oportunidad ocurra con certeza.'],
+ ['Se hacen pruebas automáticas desde la primera semana.','Mitigar','Mitigar: reduce la probabilidad de errores tardíos.'],
+ ['Se hacen respaldos diarios del código.','Mitigar','Mitigar: reduce el impacto si falla el equipo.'],
+ ['Se deja fuera del alcance la integración con Control Escolar.','Evitar','Evitar: se cambia el alcance para eliminar el riesgo.'],
+ ['Se reservan $6,028 por si ocurren errores de conexión con EF Core (RG-03).','AceptarT','Aceptar activamente: la amenaza se asume con una reserva.'],
+ ['Se demuestra el módulo a directivos para que lo adopten más planteles.','Mejorar','Mejorar: aumenta la probabilidad de la oportunidad, sin garantizarla.'],
+ ['Se forma una alianza con otra empresa con reparto de ahorros.','Compartir','Compartir: la oportunidad se asigna a quien mejor la captura.'],
+ ['Se pone una penalidad en el contrato del proveedor por entregar tarde.','Transferir','Transferir: el impacto financiero pasa al proveedor.'],
+ ['Puede aparecer un descuento en licencias; no se hace nada, pero si llega se aprovecha.','AceptarO','Aceptar oportunidad: no se invierte en provocarla y no requiere reserva.'],
+ ['Un riesgo menor solo se anota en el registro, sin reserva ni acción.','AceptarT','Aceptar pasivamente: solo se registra.'],
+ ['Londres 2012: se contrata a G4S para los guardias de seguridad.','Transferir','Transferir por contrato. Falló: pasó el costo, no el riesgo operativo. Lo salvaron 4,700 militares (aceptación activa).']
+]);
+let gi=0,gok=0,glock=false;
+const drawGame=()=>{if(gi>=cases.length){$('#gcase').textContent=`Reto terminado: ${gok} de ${cases.length}.`;$('#gbtns').innerHTML='';$('#gfb').innerHTML='<button class="btn sky" id="gre" style="margin-top:12px">Jugar otra vez</button>';$('#gre').onclick=()=>{gi=0;gok=0;cases.sort(()=>Math.random()-.5);drawGame()};return}glock=false;$('#gsc').textContent=`Caso ${gi+1} de ${cases.length} · aciertos ${gok}`;$('#gcase').textContent=cases[gi][0];$('#gbtns').innerHTML=mirrorHTML(false);$('#gfb').innerHTML=''};
+$('#gbtns').addEventListener('click',e=>{const b=e.target.closest('.sb');if(!b||glock)return;glock=true;const c=cases[gi];const ok=b.dataset.k===c[1];document.querySelectorAll('#gbtns .sb').forEach(x=>{x.classList.add(x.dataset.k===c[1]?'good':'wrong')});if(ok){gok++;gain(8)}$('#gfb').innerHTML=`<div class="tip ${ok?'ok':''}">${ok?'Correcto. ':'Casi. '}${c[2]}</div><button class="btn sky" id="gn" style="margin-top:12px">Siguiente caso</button>`;$('#gn').onclick=()=>{gi++;drawGame()}});
+
+/* flashcards */
+const fcs=[
+ ['¿Cuáles son los cuatro procesos de la gestión de costos?','Planificar la gestión de costos, estimar los costos, determinar el presupuesto y controlar los costos.'],
+ ['Escribe la fórmula de la línea base de costos.','Costo estimado (directos + indirectos) + reserva de contingencia.'],
+ ['Escribe la fórmula del presupuesto total.','Línea base de costos + reserva gerencial.'],
+ ['¿Qué reserva está dentro de la línea base?','La de contingencia. La gerencial queda fuera.'],
+ ['¿Quién autoriza la reserva gerencial en nuestro proyecto?','El patrocinador: la instancia facultada de CECyTE Guanajuato. Karen (directora) no puede usarla sola.'],
+ ['Salario de $22,000, factor 1.35 y 172 h/mes: ¿qué tarifa por hora da?','22,000 × 1.35 ÷ 172 = $172.67/h (la de Victor).'],
+ ['Un riesgo tiene 30% de probabilidad e impacto de $9,544. ¿Cuál es su VME?','0.30 × 9,544 = $2,863.20 (RG-04).'],
+ ['Línea base $470,823 y gerencial de 10%: ¿presupuesto total?','470,823 × 1.10 = $517,905 (la línea base no cambia).'],
+ ['¿Por qué no se suma la contingencia otra vez al presupuesto total?','Porque ya está incluida en la línea base; sumarla de nuevo la contaría dos veces.'],
+ ['Da un ejemplo de costo indirecto y explica cómo se reparte.','El Internet del hogar al 60%; se reparte a cada paquete según sus días hábiles entre los 86 días del proyecto.'],
+ ['Menciona los cuatro principios rectores de la arquitectura presupuestaria.','Trazabilidad, transparencia, control y autorización.'],
+ ['Si EV = 80, AC = 100 y PV = 90, calcula CV, SV, CPI y SPI e interpreta.','CV = −20 (sobrecosto); SV = −10 (atraso); CPI = 0.80 (gasto más de lo que avanzo); SPI = 0.89 (voy lento).'],
+ ['Define riesgo según el PMBOK.','Evento o condición incierta que, si ocurre, tiene un efecto positivo o negativo sobre al menos un objetivo del proyecto.'],
+ ['¿Cuál es la diferencia entre un problema y un riesgo?','El problema existe hoy; el riesgo es una hipótesis sobre un problema futuro.'],
+ ['Ordena el ciclo de procesos de riesgos de las diapositivas.','Planificar, identificar, analizar, cuantificar, responder; monitorear y controlar al centro.'],
+ ['Menciona cuatro técnicas para identificar riesgos.','Entrevistas, checklists y cuestionarios, plantillas de proyectos anteriores, Ishikawa, FODA, juicio de expertos.'],
+ ['¿Qué diferencia hay entre análisis cualitativo y cuantitativo?','Cualitativo: evalúa y prioriza probabilidad e impacto de forma subjetiva (matriz). Cuantitativo: mide numéricamente el efecto (VME, simulación) en los riesgos prioritarios.'],
+ ['En la matriz del profesor, ¿qué puntuación tiene probabilidad 4 e impacto 5?','4 × 5 = 20 (prioridad alta, A).'],
+ ['Se contrata un seguro contra robo de equipo. ¿Qué estrategia es y elimina el riesgo?','Transferir. No elimina el riesgo: el robo puede ocurrir; cambia quién paga el impacto.'],
+ ['Se cambia una tecnología beta por una estable para que el riesgo no exista. ¿Estrategia?','Evitar (amenaza).'],
+ ['Se asigna al mejor programador para asegurar terminar antes. ¿Estrategia?','Explotar (oportunidad): busca que ocurra con certeza.'],
+ ['Se hacen pruebas automáticas desde la primera semana. ¿Estrategia?','Mitigar (reduce la probabilidad de errores tardíos).'],
+ ['¿Qué diferencia hay entre explotar y mejorar?','Explotar hace que la oportunidad ocurra con certeza (P = 100%); mejorar solo aumenta su probabilidad o impacto.'],
+ ['¿En qué se distingue aceptar una amenaza de aceptar una oportunidad?','La amenaza aceptada puede requerir reserva o plan de contingencia (activa); la oportunidad aceptada no requiere reserva: si llega, se aprovecha.'],
+ ['Londres 2012: ¿por qué falló la transferencia a G4S y qué la salvó?','Transferir pasó el costo pero no el riesgo operativo; lo salvó un plan de contingencia (aceptación activa) con 4,700 militares.']
+];
+let fi=0;
+const drawFc=()=>{$('#fc').classList.remove('flip');setTimeout(()=>{$('#fq').textContent=fcs[fi][0];$('#fa').textContent=fcs[fi][1];$('#fn').textContent=`Pregunta ${fi+1} de 25`},fcFlipWait);fcFlipWait=180;$('#dots').innerHTML=fcs.map((f,i)=>`<button data-i="${i}" class="${st.known[i]?'k':st.review[i]?'r':''} ${i===fi?'cur':''}" aria-label="Pregunta ${i+1}">${i+1}</button>`).join('');paintXP()};
+let fcFlipWait=0;
+$('#fcin').onclick=()=>$('#fc').classList.toggle('flip');
+$('#fprev').onclick=()=>{fi=(fi+24)%25;drawFc()};
+$('#fnext').onclick=()=>{fi=(fi+1)%25;drawFc()};
+$('#fk').onclick=()=>{if(!st.known[fi]){st.known[fi]=1;delete st.review[fi];gain(6)}save();if(Object.keys(st.known).length===25)toast('Dominas las 25 preguntas. Ve al examen.');fi=(fi+1)%25;drawFc()};
+$('#fr').onclick=()=>{delete st.known[fi];st.review[fi]=1;save();fi=(fi+1)%25;drawFc()};
+$('#fpend').onclick=()=>{for(let k=1;k<=25;k++){const j=(fi+k)%25;if(!st.known[j]){fi=j;drawFc();return}}toast('No tienes pendientes')};
+$('#dots').addEventListener('click',e=>{const b=e.target.closest('button');if(b){fi=+b.dataset.i;drawFc()}});
+
+/* examen */
+const Q=[
+ ['¿Qué reserva está dentro de la línea base?',['La de contingencia','La gerencial','Ambas','Ninguna'],'La contingencia está dentro; la gerencial queda fuera.'],
+ ['Presupuesto total =',['Línea base + reserva gerencial','Costo estimado + reserva gerencial','Línea base + contingencia + gerencial','Directos + contingencia'],'La contingencia ya está en la línea base; no se suma dos veces.'],
+ ['¿Quién autoriza la reserva gerencial en nuestro proyecto?',['El patrocinador (CECyTE)','La directora del proyecto, Karen','Andrea, por ejecutar 11 paquetes','Cualquier miembro del equipo'],'Karen no puede usarla sola.'],
+ ['Salario $22,000, factor 1.35, 172 h/mes. Tarifa por hora:',['$172.67','$127.91','$219.77','$204.07'],'22,000 × 1.35 ÷ 172.'],
+ ['VME de un riesgo con 30% e impacto de $9,544:',['$2,863.20','$6,027.91','$954.40','$3,181.33'],'0.30 × 9,544 (RG-04).'],
+ ['Línea base $470,823 con gerencial de 10%. Presupuesto total:',['$517,905','$494,365','$533,687','$470,823'],'470,823 × 1.10; la línea base no cambia.'],
+ ['Reparto de indirectos para un paquete de 10 días ($16,993, proyecto de 86 días):',['$1,975.92','$1,699.30','$197.59','$2,124.13'],'16,993 × 10/86.'],
+ ['Costo estimado de nuestro proyecto:',['$455,041','$438,048','$470,823','$494,365'],'$438,048 directos + $16,993 indirectos.'],
+ ['Si EV = 80 y AC = 100, el CPI es:',['0.80: gasto más de lo que avanzo','1.25: soy eficiente','−20: sobrecosto','0.89: voy lento'],'CPI = EV ÷ AC.'],
+ ['Un SV negativo significa:',['Atraso','Sobrecosto','Ahorro','Adelanto'],'SV = EV − PV; negativo = atraso.'],
+ ['«Cada importe se rastrea hasta paquete, recurso, cantidad, tarifa y fuente» es el principio de:',['Trazabilidad','Transparencia','Control','Autorización'],'Los 4: trazabilidad, transparencia, control, autorización.'],
+ ['El costo del disco duro de respaldo (respuesta planeada) va en:',['La estimación de costos','La reserva de contingencia','La reserva gerencial','No se presupuesta'],'Va en la estimación para no duplicar con la reserva.'],
+ ['La diferencia entre problema y riesgo es:',['El problema ya existe; el riesgo puede ocurrir','El riesgo siempre es negativo','El problema es positivo','No hay diferencia'],'El riesgo es una hipótesis sobre un problema futuro.'],
+ ['Según el PMBOK, un riesgo puede tener efecto:',['Positivo o negativo','Solo negativo','Solo financiero','Solo sobre el cronograma'],'Amenaza = negativo; oportunidad = positivo.'],
+ ['Ishikawa, FODA y juicio de expertos son herramientas para:',['Identificar riesgos','Análisis cuantitativo','Implementar la respuesta','Controlar costos'],'Salida: registro de riesgos.'],
+ ['VME, árbol de decisión y simulación pertenecen al análisis:',['Cuantitativo','Cualitativo','De identificación','De planificación'],'El cualitativo usa la matriz probabilidad × impacto.'],
+ ['En la matriz del profesor, probabilidad 4 × impacto 5 =',['20, prioridad A','9, prioridad B','20, prioridad B','16, prioridad A'],'4 × 5 = 20, alta.'],
+ ['Se contrata un seguro contra robo de equipo:',['Transferir; no elimina el riesgo','Transferir; sí elimina el riesgo','Mitigar','Evitar'],'Cambia quién paga, el robo puede ocurrir.'],
+ ['Cambiar una tecnología beta por una estable para que el riesgo no exista:',['Evitar','Mitigar','Explotar','Aceptar'],'Actúa sobre la causa: P → 0%.'],
+ ['Asignar al mejor programador para asegurar terminar antes:',['Explotar','Mejorar','Compartir','Mitigar'],'Busca que la oportunidad ocurra con certeza.'],
+ ['Aceptar una oportunidad significa:',['No invertir en provocarla; si llega, se aprovecha, sin reserva','Crear una reserva por si llega','Pasarla a un tercero','Asegurar que ocurra'],'Aceptar amenaza sí puede requerir reserva (activa).'],
+ ['En Londres 2012, la transferencia a G4S:',['Falló; la salvó un plan de contingencia con 4,700 militares','Funcionó y eliminó el riesgo','Se convirtió en explotar','Se pagó con la reserva gerencial'],'Transferir pasó el costo, no el riesgo operativo.']
+];
+let qs=[],qi=0,qok=0,combo=0,qlock=false;
+const startQ=()=>{qs=shuffle(Q).map(q=>({q:q[0],o:shuffle(q[1].map((t,i)=>({t,c:i===0}))),e:q[2]}));qi=0;qok=0;combo=0;drawQ()};
+const drawQ=()=>{const z=$('#qz');if(qi>=qs.length){const pct=Math.round(qok/qs.length*100);if(st.best==null||pct>st.best){st.best=pct;save()}paintXP();z.innerHTML=`<div class="final"><h2>${pct>=90?'Listo para el examen':pct>=70?'Vas muy bien, repasa los fallos':'Sigue practicando, tú puedes'}</h2><span class="num">${pct}%</span><p class="lead" style="margin:8px auto">${qok} de ${qs.length} correctas · mejor marca ${st.best}%</p><button class="btn" id="qre">Intentar de nuevo</button> <a class="btn ghost" href="#tarjetas" style="display:inline-flex;align-items:center;text-decoration:none">Repasar tarjetas</a></div>`;$('#qre').onclick=startQ;if(pct>=90)gain(30,'Examen superado: +30 XP');return}const q=qs[qi];qlock=false;z.innerHTML=`<div class="qhead"><span>Pregunta ${qi+1} de ${qs.length}</span><span>Aciertos ${qok}${combo>=3?` · <span class="combo">racha ×${combo}</span>`:''}</span></div><div class="qbar"><i style="width:${qi/qs.length*100}%"></i></div><div class="qq">${q.q}</div><div class="opts">${q.o.map((o,i)=>`<button class="opt" data-i="${i}"><b>${'ABCD'[i]}</b><span>${o.t}</span></button>`).join('')}</div><div id="qfb"></div>`};
+$('#qz').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b||qlock)return;qlock=true;const q=qs[qi];const o=q.o[+b.dataset.i];document.querySelectorAll('.opt').forEach((x,i)=>{x.disabled=true;if(q.o[i].c)x.classList.add('ok')});if(o.c){qok++;combo++;gain(5+Math.min(combo,5))}else{combo=0;b.classList.add('no')}$('#qfb').innerHTML=`<div class="tip ${o.c?'ok':''}">${o.c?(combo>=3?'Racha de '+combo+'. ':'Correcto. '):'No. '}${q.e}</div><button class="btn" id="qn" style="margin-top:14px">${qi+1<qs.length?'Siguiente':'Ver resultado'}</button>`;$('#qn').onclick=()=>{qi++;drawQ()};$('#qn').focus()});
+
+/* boot */
+paintXP();drawStairs();drawProcs();drawCalcTabs();drawCalc();drawSort();drawMetro();drawPr();drawMx();drawGame();drawFc();startQ();route();
+}
+</script>
+</body>
+</html>
